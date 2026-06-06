@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本史：列強の接近と海防の夜明けテスト</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #0d1527; /* 漆黒の日本海をイメージした深紺 */
+            background-image: radial-gradient(circle at 50% 50%, #1a2d4c 0%, #0d1527 100%);
+            min-height: 100vh;
+            color: #f1f5f9;
+        }
+
+        .shippori { font-family: 'Shippori Mincho', serif; }
+
+        .red-accent { color: #ef4444; }
+        .red-border { border: 2px solid #ef4444; }
+        .navy-bg { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); }
+        .ocean-bg { background: linear-gradient(135deg, #ef4444 0%, #991b1b 100%); }
+        .gold-accent { color: #e2b767; }
+        
+        .quiz-container {
+            background: rgba(13, 21, 39, 0.95);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 0 60px rgba(239, 68, 68, 0.15);
+        }
+
+        .option-btn {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            background: #131e35;
+            border: 1px solid #1e2e4f;
+        }
+
+        .option-btn:hover {
+            border-color: #ef4444;
+            background: #1a2c4e;
+            transform: translateY(-2px);
+        }
+
+        .correct { background: #064e3b !important; border-color: #10b981 !important; color: white; }
+        .wrong { background: #7f1d1d !important; border-color: #ef4444 !important; color: white; }
+
+        .progress-bar { transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div id="app" class="w-full max-w-2xl quiz-container p-6 md:p-10 rounded-3xl border border-slate-800 relative overflow-hidden">
+        
+        <!-- 背景用の和風波柄デザイン -->
+        <div class="absolute -top-24 -right-24 opacity-5 text-slate-400 pointer-events-none">
+            <i class="fa-solid fa-water text-[320px]"></i>
+        </div>
+        
+        <!-- スタート画面 -->
+        <div id="start-screen" class="text-center py-6">
+            <div class="mb-6 flex justify-center">
+                <div class="w-20 h-20 ocean-bg rounded-full flex items-center justify-center text-slate-100 text-4xl shadow-lg">
+                    <i class="fa-solid fa-ship"></i>
+                </div>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold mb-6 shippori tracking-wider leading-snug">
+                列強の接近と海防<br><span class="text-lg gold-accent">押し寄せる漆黒の異国船、問答無用の打払い</span>
+            </h1>
+            <div class="text-left bg-slate-900/80 p-6 rounded-2xl mb-8 border-l-4 border-red-500 text-sm leading-relaxed text-slate-300">
+                <p class="mb-2">ペリーが来るより半世紀も前から、日本近海にはロシア、イギリス、アメリカの影が忍び寄っていました。松前藩の拒絶からラクスマン、レザノフの来航、フェートン号の乱入、悲劇のモリソン号事件、そして言論弾圧の「蛮社の獄」まで、教科書の最重要ポイントを全11問でマスターしましょう！</p>
+                <p class="text-xs text-red-400 font-semibold mt-2">※スピーカーの音量をONにすると、緊迫感のある和風の正解・不正解音が鳴ります。</p>
+            </div>
+            <div class="border-t border-slate-800 my-6"></div>
+            <button onclick="quiz.start()" class="ocean-bg text-white font-bold py-4 px-16 rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all shippori tracking-widest text-lg">
+                荒波に漕ぎ出す
+            </button>
+        </div>
+
+        <!-- クイズ画面 -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <span class="text-xs uppercase tracking-widest text-slate-400">第 <span id="q-num">1</span> 問 / 全11問</span>
+                    <div class="text-xl font-bold gold-accent shippori mt-1" id="category">列強の接近</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-xs text-slate-400 mb-1">達成度</div>
+                    <div class="w-28 bg-slate-800 h-2 rounded-full overflow-hidden border border-slate-700">
+                        <div id="progress" class="bg-red-500 h-full w-0 transition-all duration-500"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/50 p-6 md:p-8 rounded-2xl mb-8 border-l-4 border-red-500 shadow-inner">
+                <h2 id="question-text" class="text-lg md:text-xl font-bold shippori leading-relaxed"></h2>
+            </div>
+            
+            <div id="options" class="grid grid-cols-1 gap-4 mb-8"></div>
+
+            <div id="feedback" class="hidden p-4 rounded-xl text-center font-bold text-base transition-all border"></div>
+        </div>
+
+        <!-- 結果画面 -->
+        <div id="result-screen" class="hidden text-center py-10">
+            <div id="result-icon" class="text-8xl mb-8 animate-bounce"></div>
+            <h2 class="text-3xl font-bold mb-2 shippori">評定</h2>
+            <div class="text-6xl font-bold mb-8 gold-accent" id="final-score">0 / 11</div>
+            <div id="rank-box" class="bg-slate-900/80 p-6 rounded-2xl mb-10 border border-slate-800 max-w-md mx-auto">
+                <p id="rank-title" class="text-xl font-bold gold-accent mb-2 shippori"></p>
+                <p id="rank-comment" class="text-slate-300 text-sm leading-relaxed"></p>
+            </div>
+            <button onclick="location.reload()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 px-12 rounded-full transition-all shadow-md">
+                再挑戦する
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                c: "ロシアの接近",
+                q: "1792年、シベリア経由で根室に来航し、大黒屋光太夫ら漂流民を送還するとともに通商を求めたロシアの使節は誰ですか？",
+                o: ["レザノフ", "ラクスマン", "ゴローウニン", "プチャーチン"],
+                a: 1,
+                h: "寛政の改革を進めていた松平定信の時期にあたります。幕府は長崎への回航を許可する信牌（回航許可証）を与えて拒絶しました。"
+            },
+            {
+                c: "北方の探検",
+                q: "寛政期、幕府の命により最上徳内とともに千島を探検し、択捉（えとろふ）島に「大日本恵登呂府」の標柱を建てた人物は誰ですか？",
+                o: ["間宮林蔵", "近藤重蔵", "伊能忠敬", "高田屋嘉兵衛"],
+                a: 1,
+                h: "択捉島が日本の領土であることを示すために、最上徳内とともに北進し、ロシアの南下に対抗した人物です。"
+            },
+            {
+                c: "ロシアの接近",
+                q: "1804年、ラクスマンが手に入れた信牌（しんぱい）を携えて長崎に来航し、半年以上待たされた挙句に通商を拒絶されたロシアの使節は誰ですか？",
+                o: ["レザノフ", "ゴローウニン", "ペリー", "ビッドル"],
+                a: 0,
+                h: "ロシア皇帝アレクサンドル1世の命で派遣されました。拒絶された怒りから、のちにロシア軍艦が樺太や択捉島を襲撃する事件を引き起こしました。"
+            },
+            {
+                c: "樺太探検",
+                q: "1808年〜1809年にかけて樺太を探検し、そこが半島ではなく島であること、およびユーラシア大陸との間に海峡が存在することを確認した隠密探検家は誰ですか？",
+                o: ["最上徳内", "伊能忠敬", "間宮林蔵", "高橋景保"],
+                a: 2,
+                h: "彼が発見した海峡は、世界地図において「間宮海峡」の名で刻まれることになりました。"
+            },
+            {
+                c: "ゴローウニン事件",
+                q: "1811年、国後島に上陸したロシア艦長ゴローウニンを日本側が逮捕・監禁したのに対し、ロシア側が報復として抑留し、のちに事件解決に尽力した淡路出身の豪商は誰ですか？",
+                o: ["銭屋五兵衛", "高田屋嘉兵衛", "河村瑞賢", "淀屋辰五郎"],
+                a: 1,
+                h: "日露間の対立を、双方の誤解を解く形で仲介し、釈放・事件解決へ導いた民間貿易商です。"
+            },
+            {
+                c: "フェートン号事件",
+                q: "1808年、ナポレオン戦争の影響下で、敵国フランスと同盟関係にあったオランダ船を捕獲するため、長崎港へ違法乱入してオランダ人を人質に取ったイギリス軍艦の事件を何と呼びますか？",
+                o: ["モリソン号事件", "フェートン号事件", "サスケハナ号事件", "ラグラード号事件"],
+                a: 1,
+                h: "この不祥事の責任を取り、当時の長崎奉行であった松平康英は切腹して果てました。"
+            },
+            {
+                c: "打払令への序曲",
+                q: "1824年に、イギリスの捕鯨船員が食料を求めて上陸し、牛を奪ったり威嚇発砲したりした、南西諸島の島で起きた事件は何ですか？",
+                o: ["常陸大津浜事件", "薩摩宝島事件", "宮古島遭難事件", "浦賀来航事件"],
+                a: 1,
+                h: "同じ年に水戸藩領の常陸大津浜でもイギリス船員が上陸する事件が起き、日本国内に強い攘夷論を巻き起こしました。"
+            },
+            {
+                c: "異国船打払令",
+                q: "イギリス船の相次ぐ上陸を受け、1825年に幕府が発令した、日本近海に接近する外国船を「無二念（問答無用）」に砲撃して撃退することを定めた法令を何と呼びますか？",
+                o: ["天保の薪水給与令", "異国船打払令", "海舶互市新例", "バテレン追放令"],
+                a: 1,
+                h: "別名「無二念打払令」とも呼ばれ、のちに非武装のアメリカ商船を攻撃する悲劇に繋がりました。"
+            },
+            {
+                c: "モリソン号事件",
+                q: "1837年、山本音吉ら日本人漂流民を送り届ける目的で、非武装で浦賀や鹿児島（山川）に来航したアメリカ商船を、打払令に基づき砲撃・撃退した事件を何と呼びますか？",
+                o: ["モリソン号事件", "ラクスマン号事件", "フェートン号事件", "マレー号事件"],
+                a: 0,
+                h: "漂流民返還と通商交渉のためにやってきた非武装船を問答無用で砲撃したため、後に国内外で大きな議論となりました。"
+            },
+            {
+                c: "蛮社の獄",
+                q: "モリソン号事件に対する幕府の強硬な対応を批判し、日本の知識不足を憂いた『戊戌夢物語』を著した高野長英と、『慎機論』を著した渡辺崋山らが処罰された弾圧事件を何と呼びますか？",
+                o: ["安政の大獄", "紫衣事件", "蛮社の獄", "寛政の改革弾圧"],
+                a: 2,
+                h: "尚歯会（しょうしかい）に集う蘭学者や洋学の知識を持つ洋学者が、当時の目付である鳥居耀蔵らによって一掃された言論弾圧事件です。"
+            },
+            {
+                c: "アヘン戦争の影響",
+                q: "アヘン戦争での清の惨敗に衝撃を受けた幕府が、1842年に異国船打払令を緩和し、漂流船に対して燃料や水・食料を提供して穏やかに退去させる方針に転換した令は何ですか？",
+                o: ["天保の薪水給与令", "寛政異学の禁", "嘉永の開国勧告", "無二念打払の緩和令"],
+                a: 0,
+                h: "薪（まき）や水を提供することから名付けられ、これにより1825年以来の極端な打払い政策は一旦終止符を打ちました。"
+            }
+        ];
+
+        const audio = {
+            ctx: null,
+            init() { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            play(freqs, type, dur, vol = 0.08) {
+                if(!this.ctx) this.init();
+                freqs.forEach((f, i) => {
+                    const o = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    o.type = type;
+                    // 和風のゆらぎや篠笛を意識した少しずつのアタック遅延
+                    o.frequency.setValueAtTime(f, this.ctx.currentTime + i * 0.08);
+                    g.gain.setValueAtTime(vol, this.ctx.currentTime + i * 0.08);
+                    g.gain.exponentialRampToValueAtTime(0.005, this.ctx.currentTime + i * 0.08 + dur);
+                    o.connect(g); g.connect(this.ctx.destination);
+                    o.start(this.ctx.currentTime + i * 0.08);
+                    o.stop(this.ctx.currentTime + i * 0.08 + dur);
+                });
+            },
+            correct() { 
+                // 篠笛や和琴のアルペジオを模した清澄な調べ（レ-ラ-レ-ラ）
+                this.play([293.66, 440.00, 587.33, 880.00], 'sine', 0.5, 0.12); 
+            },
+            wrong() { 
+                // 拍子木や重々しい銅鑼のような不況和音（ド#-ソ#）
+                this.play([277.18, 207.65], 'triangle', 0.55, 0.18); 
+            }
+        };
+
+        const quiz = {
+            index: 0,
+            score: 0,
+            locked: false,
+
+            start() {
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                this.render();
+            },
+
+            render() {
+                this.locked = false;
+                const data = quizData[this.index];
+                document.getElementById('q-num').innerText = this.index + 1;
+                document.getElementById('category').innerText = data.c;
+                document.getElementById('question-text').innerText = data.q;
+                document.getElementById('progress').style.width = `${(this.index / quizData.length) * 100}%`;
+                document.getElementById('feedback').classList.add('hidden');
+                
+                const opts = document.getElementById('options');
+                opts.innerHTML = '';
+                data.o.forEach((text, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = "option-btn w-full text-left p-4 md:p-5 rounded-2xl text-sm md:text-base flex items-center shadow-md font-medium text-slate-200 hover:text-white";
+                    btn.innerHTML = `<span class="w-7 h-7 bg-slate-950 rounded-full flex items-center justify-center mr-4 text-xs red-accent font-bold border border-slate-700">${String.fromCharCode(65 + i)}</span> ${text}`;
+                    btn.onclick = () => this.check(i, btn);
+                    opts.appendChild(btn);
+                });
+            },
+
+            check(choice, btn) {
+                if (this.locked) return;
+                this.locked = true;
+
+                const correct = quizData[this.index].a;
+                const fb = document.getElementById('feedback');
+                fb.classList.remove('hidden');
+
+                if (choice === correct) {
+                    this.score++;
+                    audio.correct();
+                    btn.classList.add('correct');
+                    fb.className = "p-4 rounded-xl text-center font-bold text-emerald-400 bg-emerald-950/30 border border-emerald-800 mb-4 h-12 flex items-center justify-center animate-pulse";
+                    fb.innerHTML = '<i class="fa-solid fa-circle-check mr-2"></i> 正解！海防への見識が高まりました。';
+                } else {
+                    audio.wrong();
+                    btn.classList.add('wrong');
+                    fb.className = "p-4 rounded-xl text-center font-bold text-rose-400 bg-rose-950/30 border border-rose-800 mb-4 h-12 flex items-center justify-center";
+                    fb.innerHTML = `<i class="fa-solid fa-circle-xmark mr-2"></i> 不正解。正解は「${quizData[this.index].o[correct]}」です。`;
+                }
+
+                // 2.5秒後に自動で次の問題へ
+                setTimeout(() => {
+                    this.index++;
+                    if (this.index < quizData.length) {
+                        this.render();
+                    } else {
+                        this.finish();
+                    }
+                }, 2500);
+            },
+
+            finish() {
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+                document.getElementById('final-score').innerText = `${this.score} / ${quizData.length}`;
+                
+                const rankT = document.getElementById('rank-title');
+                const rankC = document.getElementById('rank-comment');
+                const icon = document.getElementById('result-icon');
+
+                // 列強の接近に立ち向かう知識人たちの称号を設定
+                if (this.score === 11) {
+                    icon.innerText = "🗺️";
+                    rankT.innerText = "北方の先見者（間宮林蔵・伊能忠敬級）";
+                    rankC.innerText = "驚異の全問正解！ラクスマン、レザノフの足跡から高田屋嘉兵衛の活躍、果てはモリソン号事件を批判した長英らの戊戌夢物語まで、すべてを掌握しています。激動の時代を見渡す天才測量家です！";
+                } else if (this.score >= 8) {
+                    icon.innerText = "🔭";
+                    rankT.innerText = "先鋭なる海防論者（高野長英・渡辺崋山級）";
+                    rankC.innerText = "素晴らしい！世界の情勢を冷静に分析できています。フェートン号事件や大津浜・宝島の事件による緊張と、異国船打払令への転換をよく理解しています。その優れた洞察力はまさに尚歯会の俊才です。";
+                } else if (this.score >= 5) {
+                    icon.innerText = "⚔️";
+                    rankT.innerText = "鉄壁の打払い奉行（異国船打払令級）";
+                    rankC.innerText = "合格点です！問答無用で異国船を打ち払う知識はお持ちのようですが、アメリカ船モリソン号のように、非武装で漂流民（音吉ら）を送り届けにきた船まで撃退してしまう盲目的打払いになっていませんか？もう一度よく整理しましょう！";
+                } else {
+                    icon.innerText = "🛶";
+                    rankT.innerText = "情報に疎い松前藩士級";
+                    rankC.innerText = "まずは基本から！蝦夷地に接近するロシアのラクスマンやレザノフの名前、大黒屋光太夫の送還から復習しましょう。アヘン戦争の敗北を受けて薪水給与令が出される歴史の繋がりを、授業プリントで今一度読み返してみましょう！";
+                }
+            }
+        };
+    </script>
+</body>
+</html>
